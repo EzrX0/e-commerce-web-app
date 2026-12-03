@@ -28,9 +28,9 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
 
         $validated = $request->validate([
-            'category_id' => 'somteimes|exists:categories,id',
+            'category_id' => 'sometimes|exists:categories,id',
             'name' => 'sometimes|string|max:255',
-            'slug' => 'sometimes|string|unique:product,slug,' . $id,
+            'slug' => 'sometimes|string|unique:products,slug,' . $id,
             'description' => 'nullable|string',
             'base_price' => 'sometimes|numeric|min:0',
             'attributes' => 'nullable|array', 
@@ -49,9 +49,9 @@ class ProductController extends Controller
 
     }
 
-    public function storeVariant(Request $request, int $product){
+    public function storeVariant(Request $request, int $productId){
         
-        $product =Product::findOFail($product);
+        $product = Product::findOrFail($productId);
 
         $validated = $request->validate([
             'sku' => 'required|string|unique:product_variants,sku',

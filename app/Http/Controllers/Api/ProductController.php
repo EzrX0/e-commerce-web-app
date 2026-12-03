@@ -33,6 +33,6 @@ class ProductController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
-        return response()->json($products);
+        return response()->json($product);
     }
 }

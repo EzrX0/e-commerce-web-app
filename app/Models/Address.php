@@ -6,13 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class Address extends Model
 {
-    protected $fillable = ['label', 'street', 'city', 'postal_code', 'is_default'];
+    protected $fillable = ['user_id', 'label', 'street', 'city', 'postal_code', 'is_default'];
 
-
-    public function user(){
-        return $this->belongesTo(user::class);
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 
-    
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
 }
 

@@ -12,7 +12,7 @@ class CartController extends Controller
     public function index(Request $request){
 
         $cart = $this-> getOrCreateCart($request);
-        return response()->json($cart->load('item.varient.product'));
+        return response()->json($cart->load('items.variant.product'));
     }
 
     public function addItem(Request $request){
@@ -24,14 +24,14 @@ class CartController extends Controller
 
         $cart = $this->getOrCreateCart($request);
 
-        $variant= ProductVariant::FindOrfail($request->product_variant_id);
-
-        if ($variant->stock_quantity < $request->quantity){
-            return response()->json(['message'=> 'Not enough stock'], 422);
-
-        }
+        $variant = ProductVariant::findOrFail($request->product_variant_id);
 
         $existingItem = $cart->items()->where('product_variant_id', $variant->id)->first();
+        $requestedTotal = ($existingItem ? $existingItem->quantity : 0) + $request->quantity;
+
+        if ($variant->stock_quantity < $requestedTotal){
+            return response()->json(['message'=> 'Not enough stock'], 422);
+        }
 
         if ($existingItem){
             $existingItem->increment('quantity', $request->quantity);
@@ -53,7 +53,12 @@ class CartController extends Controller
         ]);
 
         $cart = $this->getOrCreateCart($request);
-        $item = $cart->items()->findOrFail($itemId);
+        $item = $cart->items()->with('variant')->findOrFail($itemId);
+
+        if ($item->variant && $item->variant->stock_quantity < $request->quantity) {
+            return response()->json(['message' => 'Not enough stock'], 422);
+        }
+
         $item->update(['quantity' => $request->quantity]);
 
         return response()->json($cart->load('items.variant.product'));

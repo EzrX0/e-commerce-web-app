@@ -8,8 +8,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Services\PaymentGatewayService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
 {
@@ -18,7 +20,10 @@ class CheckoutController extends Controller
     public function checkout(Request $request)
     {
         $request->validate([
-            'address_id' => 'required|exists:addresses,id',
+            'address_id' => [
+                'required',
+                Rule::exists('addresses', 'id')->where('user_id', $request->user()->id),
+            ],
         ]);
 
         $cart = Cart::where('user_id', $request->user()->id)
@@ -38,7 +43,9 @@ class CheckoutController extends Controller
                 $variant = $item->variant()->lockForUpdate()->first();
 
                 if ($variant->stock_quantity < $item->quantity) {
-                    throw new \Exception("Insufficient stock for {$variant->sku}");
+                    throw new HttpResponseException(
+                        response()->json(['message' => "Insufficient stock for {$variant->sku}"], 422)
+                    );
                 }
 
                 $subtotal += $variant->price * $item->quantity;
@@ -73,10 +80,8 @@ class CheckoutController extends Controller
             return $order;
         });
 
-        // Create the Midtrans payment session (outside the DB transaction —
+        // Create the Stripe payment session (outside the DB transaction —
         // an external API call should never be inside a DB lock)
-        $snapToken = $this->paymentGateway->createTransaction($order);
-
         $stripeResult = $this->paymentGateway->createTransaction($order);
 
         Payment::create([
